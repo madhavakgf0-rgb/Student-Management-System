@@ -1,0 +1,450 @@
+python main.py --cli --seed<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Management System</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <script defer src="js/core.js"></script>
+  <script defer src="js/storage.js"></script>
+  <script defer src="js/app.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <span class="brand-badge" aria-hidden="true">SMS</span>
+        <div>
+          <h1>Student Management System</h1>
+          <p class="subtitle">Manage student records, attendance &amp; academic results</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="btn-seed-data" class="btn btn-secondary">Load Sample Data</button>
+        <button type="button" id="btn-reset-data" class="btn btn-danger-outline">Reset All</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- Accessible Tab Navigation -->
+    <div class="tabs-bar" role="tablist" aria-label="Student Management Sections">
+      <button type="button" role="tab" id="tab-dashboard" class="tab-btn" aria-selected="true" data-panel="panel-dashboard">Dashboard</button>
+      <button type="button" role="tab" id="tab-students" class="tab-btn" aria-selected="false" data-panel="panel-students">Students</button>
+      <button type="button" role="tab" id="tab-attendance" class="tab-btn" aria-selected="false" data-panel="panel-attendance">Attendance</button>
+      <button type="button" role="tab" id="tab-results" class="tab-btn" aria-selected="false" data-panel="panel-results">Results &amp; Report Cards</button>
+    </div>
+
+    <!-- Live toast / status banner -->
+    <div id="status-banner" class="status-banner" role="status" aria-live="polite" hidden></div>
+
+    <!-- 1. DASHBOARD PANEL -->
+    <section id="panel-dashboard" role="tabpanel" aria-labelledby="tab-dashboard" tabindex="0">
+      <div class="panel-inner">
+        <div class="stats-grid">
+          <article class="stat-card">
+            <span class="stat-label">Total Students</span>
+            <strong id="stat-total-students" class="stat-value">0</strong>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">Departments</span>
+            <strong id="stat-departments" class="stat-value">0</strong>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">Avg Attendance</span>
+            <strong id="stat-avg-attendance" class="stat-value">0%</strong>
+          </article>
+          <article class="stat-card stat-card-warn">
+            <span class="stat-label">Low Attendance (&lt;75%)</span>
+            <strong id="stat-low-attendance" class="stat-value">0</strong>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">Avg Exam Score</span>
+            <strong id="stat-avg-score" class="stat-value">0%</strong>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">Subject Pass Rate</span>
+            <strong id="stat-pass-rate" class="stat-value">0%</strong>
+          </article>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 id="low-att-caption">Low Attendance Alerts (Below 75%)</h2>
+            <button type="button" id="btn-export-students" class="btn btn-secondary">Export Students CSV</button>
+          </div>
+          <div tabindex="0" role="region" aria-labelledby="low-att-caption" class="table-wrapper">
+            <table class="data-table" style="--label-1:'USN / Roll No'; --label-2:'Name'; --label-3:'Department'; --label-4:'Classes'; --label-5:'Present+Late'; --label-6:'Absent'; --label-7:'Attendance %';">
+              <caption class="visually-hidden">Students with attendance below 75 percent</caption>
+              <thead>
+                <tr>
+                  <th>USN / Roll No</th>
+                  <th>Name</th>
+                  <th>Department</th>
+                  <th>Classes</th>
+                  <th>Present+Late</th>
+                  <th>Absent</th>
+                  <th>Attendance %</th>
+                </tr>
+              </thead>
+              <tbody id="low-att-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. STUDENTS PANEL -->
+    <section id="panel-students" role="tabpanel" aria-labelledby="tab-students" hidden>
+      <div class="panel-inner">
+        <div class="card">
+          <div class="card-header">
+            <h2 id="student-form-title">Add New Student</h2>
+            <button type="button" id="btn-clear-student" class="btn btn-ghost">Clear Form</button>
+          </div>
+          <form id="student-form" novalidate>
+            <input type="hidden" id="student-edit-id" value="">
+            <div class="form-grid">
+              <div class="field">
+                <label id="stu-roll-label" for="stu-roll">USN / Roll Number <span aria-hidden="true">*</span></label>
+                <span id="stu-roll-hint" class="hint">Format: Letters &amp; digits, e.g. CI001</span>
+                <input
+                  type="text"
+                  id="stu-roll"
+                  name="rollNo"
+                  required
+                  pattern="[A-Za-z0-9\-]{2,15}"
+                  autocomplete="off"
+                  aria-describedby="stu-roll-hint"
+                  data-error="stu-roll-error"
+                  placeholder="CI001"
+                >
+                <div id="stu-roll-error" class="error-msg">
+                  <span role="img" aria-label="Error">❌</span> Enter a valid USN / Roll Number (2–15 letters or digits).
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="stu-name">Full Name <span aria-hidden="true">*</span></label>
+                <span id="stu-name-hint" class="hint">At least 2 characters</span>
+                <input
+                  type="text"
+                  id="stu-name"
+                  name="name"
+                  required
+                  minlength="2"
+                  autocomplete="name"
+                  aria-describedby="stu-name-hint"
+                  data-error="stu-name-error"
+                  placeholder="Abilash"
+                >
+                <div id="stu-name-error" class="error-msg">
+                  <span role="img" aria-label="Error">❌</span> Please enter the student's full name (at least 2 characters).
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="stu-dept">Department <span aria-hidden="true">*</span></label>
+                <span id="stu-dept-hint" class="hint">e.g. CSE-AIML</span>
+                <input
+                  type="text"
+                  id="stu-dept"
+                  name="department"
+                  list="dept-suggestions"
+                  required
+                  minlength="2"
+                  aria-describedby="stu-dept-hint"
+                  data-error="stu-dept-error"
+                  placeholder="CSE-AIML"
+                >
+                <datalist id="dept-suggestions">
+                  <option value="CSE-AIML">
+                  <option value="Computer Science">
+                  <option value="Electronics">
+                  <option value="Mechanical">
+                </datalist>
+                <div id="stu-dept-error" class="error-msg">
+                  <span role="img" aria-label="Error">❌</span> Please enter a department name.
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="stu-sem">Semester (1–12) <span aria-hidden="true">*</span></label>
+                <span id="stu-sem-hint" class="hint">Enter a number from 1 to 12</span>
+                <input
+                  type="number"
+                  id="stu-sem"
+                  name="semester"
+                  required
+                  min="1"
+                  max="12"
+                  value="1"
+                  aria-describedby="stu-sem-hint"
+                  data-error="stu-sem-error"
+                >
+                <div id="stu-sem-error" class="error-msg">
+                  <span role="img" aria-label="Error">❌</span> Semester must be between 1 and 12.
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="stu-email">Email Address</label>
+                <span id="stu-email-hint" class="hint">Optional, format: name@college.edu</span>
+                <input
+                  type="email"
+                  id="stu-email"
+                  name="email"
+                  autocomplete="email"
+                  aria-describedby="stu-email-hint"
+                  data-error="stu-email-error"
+                  placeholder="aarav@college.edu"
+                >
+                <div id="stu-email-error" class="error-msg">
+                  <span role="img" aria-label="Error">❌</span> Enter an email address in the format name@example.com.
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="stu-phone">Phone Number</label>
+                <span id="stu-phone-hint" class="hint">Optional, 7–15 digits</span>
+                <input
+                  type="tel"
+                  id="stu-phone"
+                  name="phone"
+                  pattern="[0-9+\-\s]{7,15}"
+                  autocomplete="tel"
+                  aria-describedby="stu-phone-hint"
+                  data-error="stu-phone-error"
+                  placeholder="9876543210"
+                >
+                <div id="stu-phone-error" class="error-msg">
+                  <span role="img" aria-label="Error">❌</span> Enter a valid phone number (7–15 digits).
+                </div>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" id="btn-save-student" class="btn btn-primary">Add Student</button>
+              <button type="button" id="btn-cancel-edit" class="btn btn-secondary" hidden>Cancel Edit</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header toolbar">
+            <h2 id="students-table-caption">Student Directory</h2>
+            <div class="toolbar-controls">
+              <input type="search" id="stu-search" placeholder="Search roll, name, dept..." aria-label="Search students">
+              <select id="stu-dept-filter" aria-label="Filter by department">
+                <option value="All">All Departments</option>
+              </select>
+            </div>
+          </div>
+          <div tabindex="0" role="region" aria-labelledby="students-table-caption" class="table-wrapper">
+            <table id="students-table" class="data-table" style="--label-1:'USN / Roll No'; --label-2:'Name'; --label-3:'Department'; --label-4:'Semester'; --label-5:'Email'; --label-6:'Phone'; --label-7:'Actions';">
+              <caption class="visually-hidden">All registered students</caption>
+              <thead>
+                <tr>
+                  <th id="students-id-col">USN / Roll No</th>
+                  <th>Name</th>
+                  <th>Department</th>
+                  <th>Semester</th>
+                  <th>Email</th>
+                  <th>Phone</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="students-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. ATTENDANCE PANEL -->
+    <section id="panel-attendance" role="tabpanel" aria-labelledby="tab-attendance" hidden>
+      <div class="panel-inner">
+        <div class="card">
+          <div class="card-header">
+            <h2>Daily Attendance Marking</h2>
+            <div class="toolbar-controls">
+              <button type="button" id="btn-mark-all-present" class="btn btn-secondary">Mark All Present</button>
+              <button type="button" id="btn-save-attendance" class="btn btn-primary">Save Attendance</button>
+            </div>
+          </div>
+          <div class="attendance-controls">
+            <div class="field">
+              <label for="att-date">Date <span aria-hidden="true">*</span></label>
+              <span id="att-date-hint" class="hint">Select attendance date</span>
+              <input type="date" id="att-date" required aria-describedby="att-date-hint" data-error="att-date-error">
+              <div id="att-date-error" class="error-msg">
+                <span role="img" aria-label="Error">❌</span> Please select a valid date.
+              </div>
+            </div>
+            <div class="field">
+              <label for="att-subject">Subject <span aria-hidden="true">*</span></label>
+              <span id="att-subject-hint" class="hint">e.g. Core, Mathematics</span>
+              <input type="text" id="att-subject" value="Machine Learning" required min="1" aria-describedby="att-subject-hint" data-error="att-subject-error">
+              <div id="att-subject-error" class="error-msg">
+                <span role="img" aria-label="Error">❌</span> Subject cannot be empty.
+              </div>
+            </div>
+            <div class="field field-btn">
+              <button type="button" id="btn-load-attendance" class="btn btn-secondary">Load Date &amp; Subject</button>
+            </div>
+          </div>
+
+          <div tabindex="0" role="region" aria-label="Daily attendance marking table" class="table-wrapper">
+            <table class="data-table" style="--label-1:'USN / Roll No'; --label-2:'Name'; --label-3:'Department'; --label-4:'Status';">
+              <caption class="visually-hidden">Mark daily attendance for each student</caption>
+              <thead>
+                <tr>
+                  <th>USN / Roll No</th>
+                  <th>Name</th>
+                  <th>Department</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="att-mark-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 id="att-summary-caption">Overall Attendance Summary</h2>
+          </div>
+          <div tabindex="0" role="region" aria-labelledby="att-summary-caption" class="table-wrapper">
+            <table class="data-table" style="--label-1:'USN / Roll No'; --label-2:'Name'; --label-3:'Total'; --label-4:'Present+Late'; --label-5:'Absent'; --label-6:'Percentage'; --label-7:'Status';">
+              <caption class="visually-hidden">Cumulative attendance summary per student</caption>
+              <thead>
+                <tr>
+                  <th>USN / Roll No</th>
+                  <th>Name</th>
+                  <th>Total</th>
+                  <th>Present+Late</th>
+                  <th>Absent</th>
+                  <th>Percentage</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="att-summary-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. RESULTS & REPORT CARDS PANEL -->
+    <section id="panel-results" role="tabpanel" aria-labelledby="tab-results" hidden>
+      <div class="panel-inner">
+        <div class="card">
+          <div class="card-header">
+            <h2>Add / Update Exam Result</h2>
+          </div>
+          <form id="result-form" novalidate>
+            <div class="form-grid">
+              <div class="field">
+                <label for="res-student">Student <span aria-hidden="true">*</span></label>
+                <span id="res-student-hint" class="hint">Choose a registered student</span>
+                <select id="res-student" required aria-describedby="res-student-hint" data-error="res-student-error">
+                  <option value="">-- Select Student --</option>
+                </select>
+                <div id="res-student-error" class="error-msg">
+                  <span role="img" aria-label="Error">❌</span> Please select a student.
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="res-exam">Exam Name <span aria-hidden="true">*</span></label>
+                <span id="res-exam-hint" class="hint">e.g. Midterm, Final</span>
+                <input type="text" id="res-exam" value="Midterm" required minlength="2" aria-describedby="res-exam-hint" data-error="res-exam-error">
+                <div id="res-exam-error" class="error-msg">
+                  <span role="img" aria-label="Error">❌</span> Enter an exam name.
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="res-subject">Subject <span aria-hidden="true">*</span></label>
+                <span id="res-subject-hint" class="hint">e.g. Data Structures</span>
+                <input type="text" id="res-subject" required minlength="2" aria-describedby="res-subject-hint" data-error="res-subject-error" placeholder="Data Structures">
+                <div id="res-subject-error" class="error-msg">
+                  <span role="img" aria-label="Error">❌</span> Enter a subject name.
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="res-marks">Marks Obtained <span aria-hidden="true">*</span></label>
+                <span id="res-marks-hint" class="hint">Must be between 0 and Max Marks</span>
+                <input type="number" id="res-marks" required min="0" step="0.5" aria-describedby="res-marks-hint" data-error="res-marks-error" placeholder="85">
+                <div id="res-marks-error" class="error-msg">
+                  <span role="img" aria-label="Error">❌</span> Enter valid marks (0 to Max Marks).
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="res-max">Max Marks <span aria-hidden="true">*</span></label>
+                <span id="res-max-hint" class="hint">Default is 100</span>
+                <input type="number" id="res-max" required min="1" step="1" value="100" aria-describedby="res-max-hint" data-error="res-max-error">
+                <div id="res-max-error" class="error-msg">
+                  <span role="img" aria-label="Error">❌</span> Max marks must be greater than 0.
+                </div>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" id="btn-save-result" class="btn btn-primary">Save Result</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="results-split">
+          <div class="card">
+            <div class="card-header">
+              <h2 id="results-table-caption">Recorded Exam Results</h2>
+            </div>
+            <div tabindex="0" role="region" aria-labelledby="results-table-caption" class="table-wrapper">
+              <table class="data-table" style="--label-1:'USN / Roll No'; --label-2:'Student'; --label-3:'Exam'; --label-4:'Subject'; --label-5:'Marks'; --label-6:'%'; --label-7:'Grade'; --label-8:'Actions';">
+                <caption class="visually-hidden">All recorded exam results</caption>
+                <thead>
+                  <tr>
+                    <th>USN / Roll No</th>
+                    <th>Student</th>
+                    <th>Exam</th>
+                    <th>Subject</th>
+                    <th>Marks</th>
+                    <th>%</th>
+                    <th>Grade</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="results-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Student Report Card</h2>
+              <button type="button" id="btn-export-report-card" class="btn btn-secondary">Export CSV</button>
+            </div>
+            <div id="report-card-view" class="report-card-box">
+              <p class="muted">Select a student above to view their complete report card.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Native Confirmation Modal Dialog -->
+  <dialog id="confirm-dialog" aria-labelledby="confirm-title">
+    <h1 id="confirm-title" class="dialog-title">Confirm Action</h1>
+    <p id="confirm-message" class="dialog-body">Are you sure you want to proceed?</p>
+    <form method="dialog" class="dialog-actions">
+      <button type="submit" value="cancel" class="btn btn-secondary" autofocus>Cancel</button>
+      <button type="submit" value="confirm" id="confirm-ok-btn" class="btn btn-danger">Delete</button>
+    </form>
+  </dialog>
+</body>
+</html>
